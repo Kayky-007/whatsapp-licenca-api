@@ -1,4 +1,4 @@
-# api.py — Servidor de Licenças (GRATUITO)
+# api.py — Servidor de Licenças GRATUITO (Flask + SQLite)
 from flask import Flask, request, jsonify
 import sqlite3
 from datetime import datetime, timedelta
@@ -6,16 +6,16 @@ import hashlib
 
 app = Flask(__name__)
 
-# === BANCO DE DADOS ===
+# === BANCO DE DADOS (CRIA AUTOMATICAMENTE) ===
 def init_db():
     conn = sqlite3.connect('licencas.db')
     c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS usuarios
-                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                  nome TEXT NOT NULL,
-                  chave TEXT NOT NULL,
-                  data_criacao TEXT,
-                  expira_em TEXT)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS usuarios (
+                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                 nome TEXT NOT NULL,
+                 chave TEXT NOT NULL UNIQUE,
+                 data_criacao TEXT,
+                 expira_em TEXT)''')
     conn.commit()
     conn.close()
 
@@ -49,7 +49,7 @@ def ativar():
                 conn.close()
                 return jsonify({'status': 'erro', 'msg': 'Licença expirada'}), 403
             conn.close()
-            return jsonify({'status': 'ok', 'msg': 'Já ativado', 'expira': user[4]})
+            return jsonify({'status': 'ok', 'msg': 'Já ativado', 'expira': expira.isoformat()})
 
         # Nova ativação
         nova_chave = gerar_chave(nome)
@@ -70,7 +70,7 @@ def ativar():
     except Exception as e:
         return jsonify({'status': 'erro', 'msg': str(e)}), 500
 
-# === ROTA: VALIDAR (app checa todo dia) ===
+# === ROTA: VALIDAR (app checa) ===
 @app.route('/validar', methods=['POST'])
 def validar():
     try:
@@ -91,6 +91,5 @@ def validar():
     except:
         return jsonify({'status': 'invalid'}), 401
 
-# === INICIA SERVIDOR ===
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+    app.run(host='0.0.0.0', port=5000, debug=True)
